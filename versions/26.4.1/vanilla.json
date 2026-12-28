@@ -1,0 +1,14 @@
+{
+  "id": "26.4.1-vanilla",
+  "minecraftVersion": "26.4.1",
+  "profileType": "vanilla",
+  "javaRuntimeMajor": 25,
+  "minecraftVersionManifestUrl": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+  "resolution": {
+    "findVersionEntryById": "26.4.1",
+    "fetchVersionJsonFromEntryUrl": true,
+    "downloadClientJarFrom": "versionJson.downloads.client.url",
+    "verifyClientJarWith": "versionJson.downloads.client.sha1",
+    "downloadLibrariesAndAssetsFromOfficialUrls": true
+  }
+}
