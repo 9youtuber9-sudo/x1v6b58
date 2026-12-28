@@ -1,0 +1,147 @@
+name: Publish Minecraft Java profiles
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-java-profiles.yml"
+      - "manifest.json"
+      - "versions/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Resolve official Vanilla and Fabric profile metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          python3 <<'PY'
+          import json
+          import urllib.request
+          from pathlib import Path
+
+          def get_json(url):
+              request = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "x1v6b58-profile-publisher/1.0"}
+              )
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  return json.load(response)
+
+          base = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+          manifest = get_json(base)
+
+          profiles = [
+              ("26.4.1", "vanilla"),
+              ("26.4.1", "fabric"),
+              ("26.3", "vanilla"),
+              ("26.3", "fabric"),
+          ]
+
+          resolved = []
+          for game_version, loader_kind in profiles:
+              entry = next(
+                  (item for item in manifest["versions"] if item["id"] == game_version),
+                  None
+              )
+              if entry is None:
+                  raise SystemExit(f"Mojang manifest does not contain {game_version}")
+
+              vanilla_json = get_json(entry["url"])
+              output = {
+                  "id": f"{game_version}-{loader_kind}",
+                  "minecraftVersion": game_version,
+                  "profileType": loader_kind,
+                  "javaRuntimeMajor": 25,
+                  "minecraftVersionJson": vanilla_json,
+                  "minecraftVersionJsonUrl": entry["url"],
+              }
+
+              if loader_kind == "fabric":
+                  loader_url = (
+                      "https://meta.fabricmc.net/v2/versions/loader/"
+                      + game_version
+                  )
+                  loader_versions = get_json(loader_url)
+                  stable = next(
+                      (item for item in loader_versions
+                       if item.get("loader", {}).get("stable") is True),
+                      None
+                  )
+                  if stable is None:
+                      raise SystemExit(
+                          f"No stable Fabric Loader found for Minecraft {game_version}"
+                      )
+                  loader_version = stable["loader"]["version"]
+                  profile_url = (
+                      f"https://meta.fabricmc.net/v2/versions/loader/"
+                      f"{game_version}/{loader_version}/profile/json"
+                  )
+                  output["fabricLoaderVersion"] = loader_version
+                  output["fabricProfileUrl"] = profile_url
+                  output["fabricProfileJson"] = get_json(profile_url)
+
+              filename = f"{game_version}-{loader_kind}.json"
+              destination = Path("release-assets") / filename
+              destination.write_text(
+                  json.dumps(output, indent=2, ensure_ascii=False) + "\n",
+                  encoding="utf-8"
+              )
+              resolved.append({
+                  "id": output["id"],
+                  "minecraftVersion": game_version,
+                  "profileType": loader_kind,
+                  "file": filename,
+                  "minecraftVersionJsonUrl": entry["url"],
+                  "javaRuntimeMajor": 25,
+                  **({"fabricLoaderVersion": output["fabricLoaderVersion"]}
+                     if loader_kind == "fabric" else {})
+              })
+              print(f"Resolved {game_version} {loader_kind}")
+
+          index = {
+              "schemaVersion": 1,
+              "game": "Minecraft Java Edition",
+              "javaRuntimeMajor": 25,
+              "profiles": resolved,
+              "note": (
+                  "Metadata only. Minecraft client JARs, libraries and assets "
+                  "are fetched from Mojang's official distribution URLs."
+              )
+          }
+          Path("release-assets/manifest.json").write_text(
+              json.dumps(index, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8"
+          )
+          PY
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="java-profiles-v1"
+          FILES=(
+            release-assets/manifest.json
+            release-assets/26.4.1-vanilla.json
+            release-assets/26.4.1-fabric.json
+            release-assets/26.3-vanilla.json
+            release-assets/26.3-fabric.json
+          )
+          NOTES="Four Minecraft Java launcher profiles: 26.4.1 Vanilla, 26.4.1 Fabric, 26.3 Vanilla, and 26.3 Fabric. These are metadata/profile JSON files, not game binaries. The launcher obtains Minecraft client files directly from Mojang and Fabric metadata from Fabric."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --repo "$GITHUB_REPOSITORY" --title "Minecraft Java Profiles — 26.4.1 and 26.3" --notes "$NOTES"
+          fi
