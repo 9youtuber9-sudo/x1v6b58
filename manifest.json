@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "repository": "9youtuber9-sudo/x1v6b58",
+  "game": "Minecraft Java Edition",
+  "javaRuntimeMajor": 25,
+  "profiles": [
+    {
+      "id": "26.4.1-vanilla",
+      "minecraftVersion": "26.4.1",
+      "loader": "vanilla",
+      "file": "versions/26.4.1/vanilla.json"
+    },
+    {
+      "id": "26.4.1-fabric",
+      "minecraftVersion": "26.4.1",
+      "loader": "fabric",
+      "file": "versions/26.4.1/fabric.json"
+    },
+    {
+      "id": "26.3-vanilla",
+      "minecraftVersion": "26.3",
+      "loader": "vanilla",
+      "file": "versions/26.3/vanilla.json"
+    },
+    {
+      "id": "26.3-fabric",
+      "minecraftVersion": "26.3",
+      "loader": "fabric",
+      "file": "versions/26.3/fabric.json"
+    }
+  ]
+}
