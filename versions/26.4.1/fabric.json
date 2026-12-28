@@ -1,0 +1,16 @@
+{
+  "id": "26.4.1-fabric",
+  "minecraftVersion": "26.4.1",
+  "profileType": "fabric",
+  "javaRuntimeMajor": 25,
+  "minecraftVersionManifestUrl": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+  "fabricLoaderMetadataUrl": "https://meta.fabricmc.net/v2/versions/loader/26.4.1",
+  "fabricProfileUrlTemplate": "https://meta.fabricmc.net/v2/versions/loader/26.4.1/{loaderVersion}/profile/json",
+  "loaderSelection": "Select the first entry whose loader.stable is true.",
+  "installation": {
+    "baseMinecraftVersion": "26.4.1",
+    "fetchFabricProfileJson": true,
+    "installProfileAndLibraries": true,
+    "downloadMinecraftClientJarFromMojang": true
+  }
+}
